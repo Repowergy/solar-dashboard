@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bezugsquellen-Report – Solarics</title>
+<style>
+  :root{--bg:#f7f7f5;--card:#fff;--ink:#1f2328;--mute:#6b7075;--line:#e5e5e1;
+    --ok:#2f8a4c;--warn:#d08a12;--bad:#c2413b;--de:#8a8f96;--acc:#1f5fbf;}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  .wrap{max-width:1100px;margin:0 auto;padding:28px 20px 60px}
+  h1{font-size:22px;margin:0 0 4px} h2{font-size:15px;margin:28px 0 10px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+  .sub{color:var(--mute)}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:18px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .kpi .l{font-size:12px;color:var(--mute)} .kpi .v{font-size:22px;font-weight:650;margin-top:4px}
+  .kpi.rec{border-color:var(--ok);box-shadow:inset 4px 0 0 var(--ok)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+  table{width:100%;border-collapse:collapse} th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;color:var(--mute);font-weight:600} td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  a{color:var(--acc);text-decoration:none} a:hover{text-decoration:underline}
+  .pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600;color:#fff}
+  .aktiv{background:var(--ok)} .unklar{background:var(--warn)} .ausgeschlossen{background:var(--bad)} .de_info{background:var(--de)}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-bottom:8px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+  .grid{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{border:1px solid var(--line);border-radius:6px;padding:3px 8px;background:var(--card);font-size:12px}
+  .chip[title]{cursor:help}
+  svg text{font:12px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:var(--ink)}
+  .foot{margin-top:30px;font-size:12px;color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+const DATA = null; /*DATA*/
+
+// Beispieldaten (nur Vorschau, wenn DATA nicht ersetzt wurde)
+const SAMPLE = {
+  produkt:"Solis S5-GC60K (Beispiel)", eckdaten:"60 kW · 3-phasig · 6 MPPT · 1100 V DC · IP66", datum:"2026-11-27", menge:"offen",
+  empfehlung:{anbieter:"PuntoEnergia Shop",land:"IT",ek:2513.98},
+  angebote:[
+    {status:"aktiv",bewertung:"🥇",anbieter:"PuntoEnergia Shop",land:"IT",menge:"k. A.",ek:2513.98,datum:"2026-11-27",quelle:"Live",link:"https://www.puntoenergiashop.it/",hinweis:""},
+    {status:"aktiv",bewertung:"🔥",anbieter:"ThuisAccuDirect",land:"NL",menge:"begrenzt",ek:2378.47,datum:"2026-11-27",quelle:"Live",link:"https://thuisaccudirect.nl/",hinweis:"3–5 Werktage"},
+    {status:"aktiv",bewertung:"👍",anbieter:"Suministros del Sol",land:"ES",menge:"k. A.",ek:2521.65,datum:"2026-11-27",quelle:"Live",link:"https://suministrosdelsol.com/",hinweis:""},
+    {status:"unklar",bewertung:"⚠",anbieter:"Solman B2B",land:"LT",menge:"3",ek:1667,datum:"2026-08-26",quelle:"DB",link:"https://b2b.solman.lt/",hinweis:"Login"},
+    {status:"unklar",bewertung:"⚠",anbieter:"CCL Solar",land:"BE",menge:"1",ek:2052.69,datum:"2026-09-01",quelle:"DB",link:"https://www.cclsolar.eu/",hinweis:"kein Preis mehr"},
+    {status:"de_info",bewertung:"",anbieter:"Aceflex",land:"DE",menge:"",ek:1604.99,datum:"2026-11-26",quelle:"DB",link:"",hinweis:"nur Info"},
+    {status:"ausgeschlossen",bewertung:"",anbieter:"Casali",land:"IT",menge:"",ek:null,datum:"",quelle:"",link:"",hinweis:"gesperrt"}
+  ],
+  wettbewerb:[{anbieter:"Shop A",land:"DE",vk:2899,link:""},{anbieter:"Shop B",land:"AT",vk:3050,link:""}],
+  plattformen:[{name:"sun.store",status:"⚠",hinweis:"nur Index"},{name:"SolarTraders",status:"⚠",hinweis:"Login"},{name:"eBay",status:"⚪"},{name:"Casali",status:"❌",hinweis:"gesperrt"}],
+  laender:[{land:"IT",status:"✅"},{land:"NL",status:"✅"},{land:"LT",status:"⚠"},{land:"AT",status:"⚪"},{land:"DE",status:"❌"}]
+};
+
+const D = DATA || SAMPLE;
+const eur = v => v==null ? "–" : v.toLocaleString("de-DE",{style:"currency",currency:"EUR"});
+const esc = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const lnk = (u,t) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t||"Angebot")}</a>` : "–";
+const label = {aktiv:"aktiv",unklar:"unklar",ausgeschlossen:"ausgeschl.",de_info:"DE nur Info"};
+const color = {aktiv:"var(--ok)",unklar:"var(--warn)",ausgeschlossen:"var(--bad)",de_info:"var(--de)"};
+
+const act = D.angebote.filter(a=>a.status==="aktiv");
+const prices = act.map(a=>a.ek).filter(Number.isFinite);
+const minP = prices.length?Math.min(...prices):null, maxP = prices.length?Math.max(...prices):null;
+const vks = (D.wettbewerb||[]).map(w=>w.vk).filter(Number.isFinite);
+const vkMin = vks.length?Math.min(...vks):null;
+
+function chart(){
+  const rows = D.angebote.filter(a=>Number.isFinite(a.ek)).sort((a,b)=>a.ek-b.ek);
+  if(!rows.length) return "<p class='sub'>Keine Preise vorhanden.</p>";
+  const W=1000, rowH=30, top=10, left=230, right=110, H=top+rows.length*rowH+30;
+  const max = Math.max(...rows.map(r=>r.ek), vkMin||0)*1.08;
+  const x = v => left + (v/max)*(W-left-right);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="EK netto je Anbieter">`;
+  rows.forEach((r,i)=>{
+    const y=top+i*rowH, rec = D.empfehlung && r.anbieter===D.empfehlung.anbieter;
+    s+=`<text x="${left-8}" y="${y+18}" text-anchor="end">${esc((r.bewertung?r.bewertung+" ":"")+r.anbieter)} (${esc(r.land)})</text>`;
+    s+=`<rect x="${left}" y="${y+5}" width="${Math.max(2,x(r.ek)-left)}" height="${rowH-10}" rx="3" fill="${color[r.status]||"var(--de)"}" ${rec?'stroke="#1f2328" stroke-width="2"':''}><title>${esc(r.anbieter)}: ${eur(r.ek)} (${esc(r.quelle)} ${esc(r.datum)})</title></rect>`;
+    s+=`<text x="${x(r.ek)+6}" y="${y+18}">${eur(r.ek)}${rec?" ★":""}</text>`;
+  });
+  if(vkMin){const xv=x(vkMin);
+    s+=`<line x1="${xv}" x2="${xv}" y1="${top}" y2="${H-24}" stroke="var(--acc)" stroke-dasharray="5 4" stroke-width="2"/>`;
+    s+=`<text x="${xv}" y="${H-8}" text-anchor="middle" style="fill:var(--acc)">niedrigster Wettbewerbs-VK ${eur(vkMin)}</text>`;}
+  return s+"</svg>";
+}
+
+const tableRows = D.angebote.filter(a=>a.status!=="ausgeschlossen").sort((a,b)=>(a.ek??1e12)-(b.ek??1e12)).map(a=>
+  `<tr><td>${esc(a.bewertung)}</td><td>${esc(a.anbieter)}</td><td>${esc(a.land)}</td><td>${esc(a.menge)}</td>
+   <td class="num">${eur(a.ek)}</td><td><span class="pill ${a.status}">${label[a.status]||a.status}</span></td>
+   <td>${esc(a.quelle)} ${esc(a.datum)}</td><td>${lnk(a.link)}</td><td>${esc(a.hinweis)}</td></tr>`).join("");
+const excl = D.angebote.filter(a=>a.status==="ausgeschlossen").map(a=>`<li><b>${esc(a.anbieter)}</b> (${esc(a.land)}) – ${esc(a.hinweis)}</li>`).join("");
+const comp = (D.wettbewerb||[]).map(w=>`<tr><td>${esc(w.anbieter)}</td><td>${esc(w.land)}</td><td class="num">${eur(w.vk)}</td><td>${lnk(w.link)}</td></tr>`).join("");
+const chips = (arr,key) => (arr||[]).map(p=>`<span class="chip" ${p.hinweis?`title="${esc(p.hinweis)}"`:""}>${esc(p.status)} ${esc(p[key])}</span>`).join("");
+const marge = (D.empfehlung && vkMin) ? ((vkMin-D.empfehlung.ek)/vkMin*100).toFixed(1)+" %" : "–";
+
+document.getElementById("app").innerHTML = `
+  <h1>${esc(D.produkt)}</h1>
+  <div class="sub">${esc(D.eckdaten)} · Stand ${esc(D.datum)} · Menge: ${esc(D.menge)}${DATA?"":" · <b>Vorschau mit Beispieldaten</b>"}</div>
+  <div class="kpis">
+    <div class="kpi rec"><div class="l">Für das Angebot rechnen</div><div class="v">${eur(D.empfehlung?.ek)}</div><div class="sub">${esc(D.empfehlung?.anbieter)} (${esc(D.empfehlung?.land)})</div></div>
+    <div class="kpi"><div class="l">Preiskorridor live (aktiv)</div><div class="v">${minP?eur(minP)+" – "+eur(maxP):"–"}</div></div>
+    <div class="kpi"><div class="l">Niedrigster Wettbewerbs-VK</div><div class="v">${eur(vkMin)}</div></div>
+    <div class="kpi"><div class="l">Spielraum zum Markt</div><div class="v">${marge}</div></div>
+    <div class="kpi"><div class="l">Treffer aktiv / unklar / ausgeschl.</div><div class="v">${act.length} / ${D.angebote.filter(a=>a.status==="unklar").length} / ${D.angebote.filter(a=>a.status==="ausgeschlossen").length}</div></div>
+  </div>
+  <h2>EK netto je Anbieter</h2>
+  <div class="card">
+    <div class="legend"><span><i style="background:var(--ok)"></i>aktiv, live bestätigt</span><span><i style="background:var(--warn)"></i>Status unklar (DB-Preis)</span><span><i style="background:var(--de)"></i>DE – nur Info</span><span>★ Empfehlung</span></div>
+    ${chart()}
+  </div>
+  <h2>Preistabelle</h2>
+  <div class="card" style="overflow-x:auto"><table><thead><tr><th></th><th>Anbieter</th><th>Land</th><th>Menge</th><th style="text-align:right">EK netto/Stk</th><th>Status</th><th>Quelle</th><th>Link</th><th>Hinweis</th></tr></thead><tbody>${tableRows}</tbody></table></div>
+  ${excl?`<h2>Ausgeschlossen</h2><div class="card"><ul style="margin:0;padding-left:18px">${excl}</ul></div>`:""}
+  ${comp?`<h2>Wettbewerb (VK)</h2><div class="card"><table><thead><tr><th>Anbieter</th><th>Land</th><th style="text-align:right">VK netto</th><th>Link</th></tr></thead><tbody>${comp}</tbody></table></div>`:""}
+  <h2>Marktplätze</h2><div class="grid">${chips(D.plattformen,"name")}</div>
+  <h2>Länder</h2><div class="grid">${chips(D.laender,"land")}</div>
+  <div class="foot">Solarics GmbH · Einkaufsrecherche · DE nur Info · Casali gesperrt · Preise netto EUR</div>`;
+</script>
+</body>
+</html>
