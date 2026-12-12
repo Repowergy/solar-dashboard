@@ -1,7 +1,17 @@
 {
-  "permissions": {
-    "allow": [
-      "mcp__Lovable__query_database"
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "mcp__Lovable__query_database",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/sql_nur_lesen.py\"",
+            "timeout": 10,
+            "statusMessage": "Prüfe, ob die SQL-Abfrage nur liest …"
+          }
+        ]
+      }
     ]
   }
 }
